@@ -561,12 +561,13 @@ function renderPixFocus(cards) {
   if (!body) return;
   body.innerHTML = note + cards.map((p) => {
     const img = p.img
-      ? `<a class="pix-shot" href="${esc(p.link)}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="Burnt Pix" width="768" height="768" fetchpriority="high" decoding="async"></a>`
+      ? `<button type="button" class="pix-shot" aria-label="View fullscreen"><img src="${esc(p.img)}" alt="Burnt Pix" width="768" height="768" fetchpriority="high" decoding="async"></button>`
       : '<span class="pix-empty"></span>';
     const addr = PixLink.addressOf(p.id) || '';
     const suffix = many && addr ? ' · ' + addr.slice(0, 8) + '…' + addr.slice(-4) : '';
     const sale = priceSeal(p.id);
-    return `<article class="pix-one">${img}<div class="pix-one-meta"><span class="pix-one-count">${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span><span class="pix-one-side"><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a>${sale}</span></div></article>`;
+    const full = p.img ? `<button type="button" class="pix-full" aria-label="Fullscreen"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.6 5V1.6H5M9 1.6h3.4V5M12.4 9v3.4H9M5 12.4H1.6V9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="pix-full-word">fullscreen</span></button>` : '';
+    return `<article class="pix-one">${img}<div class="pix-one-meta"><span class="pix-one-count">${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span>${full}<span class="pix-one-side"><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a>${sale}</span></div></article>`;
   }).join('');
   syncNext();
   syncBackSeal();
@@ -1076,6 +1077,44 @@ if (pixBack) {
     }
   });
 }
+let pixFullScroll = 0;
+function openPixFull(from) {
+  const root = from && from.closest ? from.closest('.pix-one') : null;
+  const img = (root || document).querySelector('.pix-shot img');
+  const view = $('#pixFull');
+  if (!img || !view) return;
+  const big = view.querySelector('img');
+  big.src = img.currentSrc || img.src;
+  big.alt = img.alt || 'Burnt Pix';
+  pixFullScroll = window.scrollY;
+  view.hidden = false;
+  document.body.classList.add('pix-full-open');
+  window.scrollTo(0, pixFullScroll);
+}
+function closePixFull() {
+  const view = $('#pixFull');
+  if (!view || view.hidden) return;
+  view.hidden = true;
+  document.body.classList.remove('pix-full-open');
+  window.scrollTo(0, pixFullScroll);
+}
+const pixBody = $('#pixBody');
+if (pixBody) pixBody.addEventListener('click', (e) => {
+  const opener = e.target.closest('.pix-shot, .pix-full');
+  if (!opener) return;
+  openPixFull(opener);
+});
+const pixFull = $('#pixFull');
+if (pixFull) pixFull.addEventListener('click', () => closePixFull());
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closePixFull(); return; }
+  if (e.key !== 'f' && e.key !== 'F') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const typing = e.target && (e.target.closest('input, textarea') || e.target.isContentEditable);
+  if (typing) return;
+  if (pixFull && !pixFull.hidden) { closePixFull(); return; }
+  if (document.querySelector('#pixFocus .pix-shot img')) { e.preventDefault(); openPixFull(); }
+});
 const pixNext = $('#pixNext');
 if (pixNext) {
   let pinned = null;

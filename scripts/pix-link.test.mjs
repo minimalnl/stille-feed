@@ -178,7 +178,8 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(css, /\.pix-next\{[^}]*width:44px/);
   assert.match(css, /\.pix-next\{[^}]*border:0/);
   assert.match(css, /\.pix-next\{[^}]*color:var\(--muted\)/);
-  assert.match(css, /\.pix-one a\.pix-shot,\.pix-one \.pix-empty\{[^}]*aspect-ratio:1\/1/);
+  assert.match(css, /\.pix-one \.pix-shot,\.pix-one \.pix-empty\{[^}]*aspect-ratio:1\/1/);
+  assert.match(css, /\.pix-one \.pix-shot,\.pix-one \.pix-empty\{[^}]*cursor:zoom-in/);
   assert.match(css, /\.chrome-toggle\{[^}]*color:var\(--muted\)/);
   assert.match(css, /\.chrome-toggle\{[^}]*opacity:\.5/);
   assert.match(css, /body\.chrome-off \.chrome-toggle:active\{color:#e04b4b/);
@@ -253,8 +254,12 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(totalFn, /PixLink\.profileLine/);
   assert.doesNotMatch(totalFn, /rpc|fetch|getJSON|loadPixIterations/);
   assert.match(css, /\.pix-one-meta\{[^}]*font-size:13px/);
-  assert.match(css, /\.pix-one-meta\{[^}]*justify-content:space-between/);
-  assert.match(css, /\.pix-one-meta\{[^}]*flex-wrap:nowrap/);
+  assert.match(css, /\.pix-one-meta\{[^}]*grid-template-columns:1fr auto 1fr/);
+  assert.match(css, /\.pix-fullview\{[^}]*position:fixed/);
+  assert.match(css, /\.pix-fullview\{[^}]*background:#0b0b0b/);
+  assert.match(css, /\.pix-fullview img\{[^}]*image-rendering:pixelated/);
+  assert.match(css, /\.pix-fullview img\{[^}]*object-fit:contain/);
+  assert.doesNotMatch(appjs, /requestFullscreen/);
   assert.doesNotMatch(css, /\.pix-links/);
   assert.match(css, /\.pix-cap\{[^}]*font-size:12px/);
   assert.match(css, /\.pix-cap\{[^}]*justify-content:space-between/);
@@ -273,7 +278,12 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(cardFn, /PixLink\.iterationsLabel/);
   assert.doesNotMatch(cardFn, /toLocaleString|pix-tile|position:absolute|pix-cap-sale| · /);
   const focusFn = appjs.slice(appjs.indexOf('function renderPixFocus'), appjs.indexOf('function writePixUrl'));
-  assert.match(focusFn, /<span class="pix-one-count">\$\{esc\(PixLink\.iterationsLabel\(p\.iterations\) \+ suffix\)\}<\/span><span class="pix-one-side"><a href="\$\{esc\(p\.link\)\}" target="_blank" rel="noopener">Universal Everything ↗<\/a>\$\{sale\}<\/span>/);
+  assert.match(focusFn, /class="pix-shot" aria-label="View fullscreen"/);
+  assert.match(focusFn, /class="pix-full" aria-label="Fullscreen"/);
+  assert.match(focusFn, /<span class="pix-full-word">fullscreen<\/span>/);
+  assert.match(focusFn, /<span class="pix-one-count">\$\{esc\(PixLink\.iterationsLabel\(p\.iterations\) \+ suffix\)\}<\/span>\$\{full\}<span class="pix-one-side"><a href="\$\{esc\(p\.link\)\}" target="_blank" rel="noopener">Universal Everything ↗<\/a>\$\{sale\}<\/span>/);
+  assert.match(appjs, /e\.key === 'Escape'/);
+  assert.match(appjs, /pixFullScroll/);
   assert.doesNotMatch(focusFn, / · \$\{sale\}|pix-links/);
   assert.doesNotMatch(focusFn, /pix-owner|owner ↗|ownerHref/);
   assert.doesNotMatch(appjs, /pix-owner|ownerHref/);
