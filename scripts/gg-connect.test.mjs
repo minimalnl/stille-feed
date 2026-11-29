@@ -26,8 +26,6 @@ function loadHelpers() {
 
 const sandbox = loadHelpers();
 const G = sandbox.GGConnect;
-const Fix = sandbox.GGUeFix;
-const Header = sandbox.GGCollectionHeader;
 const SOURCE = fs.readFileSync(new URL('../grid-ad.js', import.meta.url), 'utf8');
 const GRID = '0x78780000000000000000000000000000000047fd';
 const EXTENSION = '0x0400000000000000000000000000000000001491';
@@ -116,14 +114,15 @@ test('connect asks for accounts and refuses to send or sign', () => {
   assert.doesNotMatch(SOURCE, /!st\.useUpProvider \?/);
 });
 
-test('owner controls still accept only 0x5222 and refuse 0x7070', () => {
-  assert.notEqual(Fix.OWNER.toLowerCase(), NEVER.toLowerCase());
-  assert.equal(Fix.OWNER.toLowerCase(), OWNER.toLowerCase());
-  assert.equal(Header.OWNER.toLowerCase(), OWNER.toLowerCase());
-  assert.equal(Header.NEVER.toLowerCase(), NEVER.toLowerCase());
-  assert.equal(Fix.fixGuard(NEVER), 'Only the contract owner can fix metadata.');
-  assert.equal(Fix.fixGuard(OWNER), '');
-  assert.equal(Header.guard(NEVER, 42, CONTRACT), Header.MSG.owner);
-  assert.equal(Header.guard(OWNER, 42, CONTRACT), '');
-  assert.equal(Header.guard('0x0400000000000000000000000000000000001491', 42, CONTRACT), Header.MSG.owner);
+test('claim revenue is only for the contract owner', () => {
+  assert.notEqual(OWNER.toLowerCase(), NEVER.toLowerCase());
+  assert.match(SOURCE, new RegExp(OWNER.slice(2), 'i'));
+  assert.doesNotMatch(SOURCE, new RegExp(NEVER.slice(2), 'i'));
+  const claimFn = SOURCE.slice(SOURCE.indexOf('async function claimRevenue'), SOURCE.indexOf('async function readAllowed'));
+  assert.match(claimFn, /acc\.toLowerCase\(\) !== OWNER\.toLowerCase\(\)/);
+  assert.match(claimFn, /Only the contract owner can claim revenue/);
+  assert.match(claimFn, /SEL\.withdraw/);
+  const shown = SOURCE.slice(SOURCE.indexOf('Claim revenue button'), SOURCE.indexOf('syncHolderChest'));
+  assert.match(shown, /st\.account\.toLowerCase\(\) === OWNER\.toLowerCase\(\)/);
+  assert.match(shown, /claimBtn\.hidden = !canMint \|\| !isOwner/);
 });

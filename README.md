@@ -93,11 +93,14 @@ Speed:
 - Images go through api.universalprofile.cloud/image/<cid>?width=… (720 px for one image, 360 px in a grid,
   2x on retina; same format, so GIFs keep moving). If the resizer fails, the original loads.
 - The Generative Square block stays a small hint until it is opened. p5.js, the preview, and the mint
-  connection load only then.
+  connection load only then. A connected wallet that holds at least one Generative Square
+  (`balanceOf` on the mainnet contract) shows a quiet chest under the block, linking to the RefinedPix
+  Schatkamer. It stays hidden with no wallet or a zero balance, and a successful mint checks again.
 - Burnt Pix images below the first screen wait until their card is near the viewport. A piece already
   shown large is not fetched a second time.
 
 Generative Grid (tip-the-creator block, `grid-ad.js`):
+- A quiet Universal Everything link in the card opens the Generative Square collection.
 - Pick 1-5 and mint. The contract has a single exact-price `mint()` per piece (no batch), so 3 pieces are
   3 transactions with 3 wallet confirmations, one after the other. Before each one the block reads the price of
   that exact number from the contract and simulates the mint; it never pays more than the total on the button,
@@ -111,7 +114,4 @@ Generative Grid (tip-the-creator block, `grid-ad.js`):
   (2400 px) and `<n>-600.png`. `scripts/build-gg.mjs` renders both with the on-chain script + seed in headless Chrome
   (same HTML as the preview); the Pages workflow runs it every 15 minutes and only deploys when there are new mints.
   The 600 px files stay on the site for that computed metadata.
-- Universal Everything follows the per-token LSP4 override (`getDataForTokenId`), not the computed JSON, when an
-  override is set. The owner-only "Fix images for UE" button writes that override so both `icon` and `images` are the
-  2400 px file. It skips tokens that already store that override. A new mint still gets the contract's computed
-  metadata until the owner runs the button again. The button never changes price, supply, or ownership.
+- The contract owner can claim mint revenue from the card. That control stays hidden for every other account.
