@@ -255,6 +255,76 @@
     { id: '0x0000000000000000000000000d80e5735fa76f020d5eae3a8c01dea7674db538', label: '55 LYX', href: 'https://hup.social/nfts/42/1723' },
     { id: '0x0000000000000000000000008cb52d60b5e0d30dd3eb54c109f2033f846ffcdf', label: '125 LYX', href: 'https://hup.social/nfts/42/1722' },
   ];
+  // Keccak-256 of an ASCII string, for the EIP-55 checksum. Not a network call.
+  function keccak256Hex(ascii) {
+    const data = new Uint8Array(ascii.length);
+    for (let i = 0; i < ascii.length; i++) data[i] = ascii.charCodeAt(i) & 0xff;
+    const rate = 136;
+    const padded = Math.ceil((data.length + 1) / rate) * rate;
+    const msg = new Uint8Array(padded);
+    msg.set(data);
+    msg[data.length] = 0x01;
+    msg[padded - 1] ^= 0x80;
+    const mask = (1n << 64n) - 1n;
+    const rotl = (x, n) => ((x << n) | (x >> (64n - n))) & mask;
+    const RC = [
+      0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an,
+      0x8000000080008000n, 0x000000000000808bn, 0x0000000080000001n,
+      0x8000000080008081n, 0x8000000000008009n, 0x000000000000008an,
+      0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+      0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n,
+      0x8000000000008003n, 0x8000000000008002n, 0x8000000000000080n,
+      0x000000000000800an, 0x800000008000000an, 0x8000000080008081n,
+      0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
+    ];
+    const rot = [
+      [0, 36, 3, 41, 18],
+      [1, 44, 10, 45, 2],
+      [62, 6, 43, 15, 61],
+      [28, 55, 25, 21, 56],
+      [27, 20, 39, 8, 14],
+    ];
+    const st = Array(25).fill(0n);
+    for (let off = 0; off < msg.length; off += rate) {
+      for (let i = 0; i < rate / 8; i++) {
+        let lane = 0n;
+        for (let b = 0; b < 8; b++) lane |= BigInt(msg[off + i * 8 + b]) << BigInt(8 * b);
+        st[i] ^= lane;
+      }
+      for (let round = 0; round < 24; round++) {
+        const C = [0n, 0n, 0n, 0n, 0n];
+        for (let x = 0; x < 5; x++) C[x] = st[x] ^ st[x + 5] ^ st[x + 10] ^ st[x + 15] ^ st[x + 20];
+        const D = [0n, 0n, 0n, 0n, 0n];
+        for (let x = 0; x < 5; x++) D[x] = C[(x + 4) % 5] ^ rotl(C[(x + 1) % 5], 1n);
+        const B = Array(25);
+        for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+          B[y + 5 * ((2 * x + 3 * y) % 5)] = rotl((st[x + 5 * y] ^ D[x]) & mask, BigInt(rot[x][y]));
+        }
+        for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+          const i = x + 5 * y;
+          st[i] = (B[i] ^ ((~B[((x + 1) % 5) + 5 * y] & mask) & B[((x + 2) % 5) + 5 * y])) & mask;
+        }
+        st[0] = (st[0] ^ RC[round]) & mask;
+      }
+    }
+    let hex = '';
+    for (let i = 0; i < 4; i++) {
+      let lane = st[i];
+      for (let b = 0; b < 8; b++) {
+        hex += Number(lane & 0xffn).toString(16).padStart(2, '0');
+        lane >>= 8n;
+      }
+    }
+    return hex;
+  }
+  function checksumAddress(address) {
+    const hex = String(address || '').toLowerCase().replace(/^0x/, '');
+    if (!/^[0-9a-f]{40}$/.test(hex)) return String(address || '');
+    const hash = keccak256Hex(hex);
+    let out = '0x';
+    for (let i = 0; i < 40; i++) out += parseInt(hash[i], 16) >= 8 ? hex[i].toUpperCase() : hex[i];
+    return out;
+  }
   function listingFor(tokenId) {
     const addr = addressOf(tokenId) || normalizeId(tokenId);
     if (!addr) return null;
@@ -270,6 +340,6 @@
     order, biggest, refined, nextPiece, previousPiece,
     entryPixFromSearch, externalReferrer, entryRecord, exitFrom, exitFallback,
     referrerOriginMatches, backSealMode, backClick,
-    HUP_LISTINGS, listingFor,
+    HUP_LISTINGS, listingFor, checksumAddress,
   };
 })();
