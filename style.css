@@ -138,8 +138,18 @@ body.chrome-off .wrap{padding-top:16px}
 .pix-fullview{position:fixed;inset:0;z-index:200;width:100vw;height:100dvh;background:#0b0b0b;display:grid;place-items:center}
 .pix-fullview[hidden]{display:none}
 .pix-fullview img{max-width:min(94vw,94dvh);max-height:min(94vw,94dvh);width:auto;height:auto;object-fit:contain;image-rendering:pixelated;border-radius:0;cursor:zoom-out;background:transparent}
-.pix-full-x{position:absolute;top:10px;right:12px;margin:0;padding:8px;border:0;background:transparent;color:rgba(255,255,255,.72);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.pix-full-x{position:absolute;top:10px;right:12px;z-index:2;margin:0;padding:8px;border:0;background:transparent;color:rgba(255,255,255,.72);font:inherit;font-size:22px;line-height:1;cursor:pointer}
 .pix-full-x:hover{color:#fff}
+.pix-full-nav{position:absolute;top:50%;z-index:2;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:#8a8c82;cursor:pointer;display:grid;place-items:center;transform:translateY(-50%)}
+.pix-full-prev{left:8px}
+.pix-full-next{right:8px}
+.pix-full-nav svg{width:18px;height:18px;display:block}
+.pix-full-nav:hover,.pix-full-nav:focus-visible{color:#fff}
+.pix-full-nav[hidden]{display:none}
+@media (max-width:720px){
+  .pix-fullview img{max-width:min(94vw,calc(100dvh - 120px));max-height:min(94vw,calc(100dvh - 120px))}
+  .pix-full-nav{top:auto;bottom:12px;transform:none}
+}
 body.pix-full-open{overflow:hidden}
 .pix-one-side a:not(.pix-price){color:var(--sage-d);text-decoration:none;white-space:nowrap}
 .pix-one-side a:not(.pix-price):hover{text-decoration:underline}
