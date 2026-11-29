@@ -93,7 +93,9 @@ Speed:
 - Images go through api.universalprofile.cloud/image/<cid>?width=… (720 px for one image, 360 px in a grid,
   2x on retina; same format, so GIFs keep moving). If the resizer fails, the original loads.
 - The Generative Square block stays a small hint until it is opened. p5.js, the preview, and the mint
-  connection load only then.
+  connection load only then. A connected wallet that holds at least one Generative Square
+  (`balanceOf` on the mainnet contract) shows a quiet chest under the block, linking to the RefinedPix
+  Schatkamer. It stays hidden with no wallet or a zero balance, and a successful mint checks again.
 - Burnt Pix images below the first screen wait until their card is near the viewport. A piece already
   shown large is not fetched a second time.
 

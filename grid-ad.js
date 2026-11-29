@@ -608,6 +608,29 @@ globalThis.GGConnect = GGConnect;
       headerBtn.textContent = st.headerBusy ? 'Checking header…' : 'Set collection header';
       headerNote.innerHTML = st.headerMsg || (isOwner && !st.headerBusy ? esc(GGCollectionHeader.MSG.idle) : '');
     }
+    syncHolderChest(false);
+  }
+
+  // RefinedPix Schatkamer: only a connected wallet with balanceOf >= 1 on this contract.
+  let chestAccount = null;
+  let chestSeq = 0;
+  function syncHolderChest(force) {
+    const link = document.getElementById('ggChest');
+    if (!link) return;
+    const acc = st.account && /^0x[0-9a-fA-F]{40}$/.test(st.account) ? st.account.toLowerCase() : '';
+    if (!force && acc === chestAccount) return;
+    const changed = acc !== chestAccount;
+    chestAccount = acc;
+    const seq = ++chestSeq;
+    if (!acc) { link.hidden = true; return; }
+    if (changed) link.hidden = true;
+    const data = '0x70a08231' + acc.slice(2).padStart(64, '0'); // balanceOf(address)
+    rpc('eth_call', [{ to: C.address, data }, 'latest']).then((raw) => {
+      if (seq !== chestSeq) return;
+      let n = 0n;
+      try { n = BigInt(raw); } catch (e) { n = 0n; }
+      link.hidden = n < 1n;
+    }).catch(() => { if (seq === chestSeq) link.hidden = true; });
   }
 
   // Counter + prices of the next MAX_QTY numbers, in one request.
@@ -731,6 +754,7 @@ globalThis.GGConnect = GGConnect;
       st.busy = false; st.progress = '';
       await refresh().catch(() => {});
       render();
+      if (done.length) syncHolderChest(true);
     }
   }
 
