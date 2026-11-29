@@ -328,6 +328,15 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   const grid = fs.readFileSync(new URL('grid-ad.js', root), 'utf8');
   assert.match(grid, /function loadKeccak\(/);
   assert.match(grid, /ggHint/);
+  const ueAt = html.indexOf('class="gg-ue"');
+  const asideEnd = html.indexOf('</aside>');
+  assert.ok(ueAt !== -1 && ueAt < asideEnd);
+  assert.match(html, /class="gg-ue"[^>]*href="https:\/\/universaleverything\.io\/asset\/0x33Dd4D3da812e2cc1B3692456470DFDD99659e62"/);
+  assert.match(html, /class="gg-ue"[^>]*target="_blank"/);
+  assert.match(html, /class="gg-ue"[^>]*rel="noopener noreferrer"/);
+  assert.match(html, /class="gg-ue"[^>]*>Universal Everything ↗<\/a>/);
+  assert.match(css, /\.gg-ue\{[^}]*font-size:13px/);
+  assert.match(css, /\.gg-ue\{[^}]*color:var\(--muted\)/);
   const chestAt = html.indexOf('id="ggChest"');
   assert.ok(chestAt > html.indexOf('</aside>') && chestAt < html.indexOf('<footer'));
   assert.match(html, /id="ggChest"[^>]*href="https:\/\/refinedpix\.com"/);

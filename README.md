@@ -100,6 +100,7 @@ Speed:
   shown large is not fetched a second time.
 
 Generative Grid (tip-the-creator block, `grid-ad.js`):
+- A quiet Universal Everything link in the card opens the Generative Square collection.
 - Pick 1-5 and mint. The contract has a single exact-price `mint()` per piece (no batch), so 3 pieces are
   3 transactions with 3 wallet confirmations, one after the other. Before each one the block reads the price of
   that exact number from the contract and simulates the mint; it never pays more than the total on the button,

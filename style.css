@@ -219,6 +219,8 @@ body.pix-full-open{overflow:hidden}
 .gg-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .gg h2{font-weight:400;font-size:18px;margin:2px 0 4px}
 .gg-sub{margin:0;color:var(--gg-sub);font-size:14px;line-height:1.5}
+.gg-ue{display:inline-block;margin-top:6px;font-size:13px;color:var(--muted);text-decoration:none}
+.gg-ue:hover,.gg-ue:focus-visible{color:var(--sage-d);text-decoration:underline;text-underline-offset:2px}
 .gg-row{display:flex;gap:14px;margin-top:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .gg-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .gg-qty{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px}
