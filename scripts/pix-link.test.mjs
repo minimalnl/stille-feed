@@ -227,7 +227,20 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.doesNotMatch(saleRule, /background:var/);
   assert.match(css, /\.sale-clear\{[^}]*color:#e04b4b/);
   assert.match(css, /\.sale-clear\{[^}]*border:0/);
-  assert.match(css, /\.pix-total\{[^}]*color:var\(--muted\)/);
+  assert.match(css, /\.pix-total\{[^}]*color:var\(--gold\)/);
+  assert.match(css, /--gold:#7A6544/);
+  assert.match(css, /--gold:#B3A07A/);
+  assert.match(css, /#pixSection \.sechead\{[^}]*grid-template-columns:1fr auto 1fr/);
+  const narrow = css.slice(css.indexOf('@media (max-width:640px)'), css.indexOf('.sale-toggle{'));
+  assert.match(narrow, /#pixSection \.pix-total\{[^}]*grid-row:2/);
+  assert.match(html, /id="pixTotal"/);
+  assert.match(appjs, /title="Copy address"/);
+  assert.match(appjs, /aria-label="Copy address"/);
+  assert.match(appjs, /navigator\.clipboard\.writeText/);
+  assert.match(appjs, /PixLink\.checksumAddress/);
+  assert.match(appjs, /execCommand\('copy'\)/);
+  assert.match(appjs, /1500\)/);
+  assert.match(css, /\.profile \.addr\.done \.addr-label\{[^}]*visibility:hidden/);
   const moreFn = appjs.slice(appjs.indexOf('function showMorePix'), appjs.indexOf('function noPieces'));
   assert.match(moreFn, /gridPieces\(\)/);
   assert.match(appjs, /pix\.pieces\.filter\(\(p\) => PixLink\.listingFor\(p\.id\)\)/);
@@ -235,7 +248,7 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(appjs, /history\.replaceState/);
   const moveFn = appjs.slice(appjs.indexOf('function movePix'), appjs.indexOf('async function idsOf'));
   assert.doesNotMatch(moveFn, /listingFor|saleOnly/);
-  const totalFn = appjs.slice(appjs.indexOf('function rememberPixTotal'), appjs.indexOf('function pixTotalHtml'));
+  const totalFn = appjs.slice(appjs.indexOf('function rememberPixTotal'), appjs.indexOf('function paintPixTotal'));
   assert.match(totalFn, /DEFAULT_ADDRESS/);
   assert.match(totalFn, /PixLink\.profileLine/);
   assert.doesNotMatch(totalFn, /rpc|fetch|getJSON|loadPixIterations/);
@@ -246,7 +259,9 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(css, /\.pix-cap\{[^}]*font-size:12px/);
   assert.match(css, /\.pix-cap\{[^}]*justify-content:space-between/);
   assert.match(css, /\.pix-cap\{[^}]*flex-wrap:nowrap/);
-  assert.match(css, /\.pix-one-lead\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.pix-one-side\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.pix-one-side\{[^}]*margin-left:auto/);
+  assert.match(css, /\.pix-one-side a:not\(\.pix-price\)\{[^}]*color:var\(--sage-d\)/);
   assert.doesNotMatch(css, /\.pix-tile|\.pix-cap-sale/);
   assert.match(appjs, /class="pix-price"[^>]*target="_blank" rel="noopener"/);
   assert.match(appjs, /PixLink\.listingFor/);
@@ -258,7 +273,7 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(cardFn, /PixLink\.iterationsLabel/);
   assert.doesNotMatch(cardFn, /toLocaleString|pix-tile|position:absolute|pix-cap-sale| · /);
   const focusFn = appjs.slice(appjs.indexOf('function renderPixFocus'), appjs.indexOf('function writePixUrl'));
-  assert.match(focusFn, /<span class="pix-one-lead"><span>\$\{esc\(PixLink\.iterationsLabel\(p\.iterations\) \+ suffix\)\}<\/span><a href="\$\{esc\(p\.link\)\}" target="_blank" rel="noopener">Universal Everything ↗<\/a><\/span>\$\{sale\}/);
+  assert.match(focusFn, /<span class="pix-one-count">\$\{esc\(PixLink\.iterationsLabel\(p\.iterations\) \+ suffix\)\}<\/span><span class="pix-one-side"><a href="\$\{esc\(p\.link\)\}" target="_blank" rel="noopener">Universal Everything ↗<\/a>\$\{sale\}<\/span>/);
   assert.doesNotMatch(focusFn, / · \$\{sale\}|pix-links/);
   assert.doesNotMatch(focusFn, /pix-owner|owner ↗|ownerHref/);
   assert.doesNotMatch(appjs, /pix-owner|ownerHref/);
@@ -423,4 +438,6 @@ test('iteration text is millions with two decimals', () => {
     { iterations: '5340000' },
   ]), '2 refined, 12.34M iterations');
   assert.equal(PixLink.profileLine([]), '0 refined, 0.00M iterations');
+  assert.equal(PixLink.checksumAddress('0x7070b7cb8fae99b6c7ddd0eabe831dcb6c3047fd'), '0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD');
+  assert.equal(PixLink.checksumAddress('0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'), '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed');
 });

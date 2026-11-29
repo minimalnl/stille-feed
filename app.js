@@ -330,15 +330,20 @@ function setSaleOnly(on) {
 }
 let pixTotal = null;
 function rememberPixTotal(address, pieces) {
-  if (String(address || '').toLowerCase() !== DEFAULT_ADDRESS) { pixTotal = null; return; }
+  if (String(address || '').toLowerCase() !== DEFAULT_ADDRESS) { pixTotal = null; paintPixTotal(); return; }
   pixTotal = { address: DEFAULT_ADDRESS, label: PixLink.profileLine(pieces) };
-  const row = document.querySelector('#profile .idrow');
-  if (!row || document.querySelector('#profile .pix-total')) return;
-  row.insertAdjacentHTML('afterend', `<p class="pix-total">${esc(pixTotal.label)}</p>`);
+  paintPixTotal();
 }
-function pixTotalHtml(address) {
-  if (!pixTotal || String(address || '').toLowerCase() !== pixTotal.address) return '';
-  return `<p class="pix-total">${esc(pixTotal.label)}</p>`;
+function paintPixTotal() {
+  const line = $('#pixTotal');
+  if (!line) return;
+  if (!pixTotal) { line.hidden = true; line.textContent = ''; return; }
+  line.hidden = false;
+  line.textContent = pixTotal.label;
+}
+function addressButton(address) {
+  const full = PixLink.checksumAddress(address);
+  return `<button type="button" class="addr" data-addr="${esc(full)}" title="Copy address" aria-label="Copy address"><span class="addr-label">${esc(short(address))}</span><span class="addr-done" aria-hidden="true">copied</span></button>`;
 }
 function showMorePix() {
   const gen = pix.gen;
@@ -561,7 +566,7 @@ function renderPixFocus(cards) {
     const addr = PixLink.addressOf(p.id) || '';
     const suffix = many && addr ? ' · ' + addr.slice(0, 8) + '…' + addr.slice(-4) : '';
     const sale = priceSeal(p.id);
-    return `<article class="pix-one">${img}<div class="pix-one-meta"><span class="pix-one-lead"><span>${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a></span>${sale}</div></article>`;
+    return `<article class="pix-one">${img}<div class="pix-one-meta"><span class="pix-one-count">${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span><span class="pix-one-side"><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a>${sale}</span></div></article>`;
   }).join('');
   syncNext();
   syncBackSeal();
@@ -804,10 +809,9 @@ function renderProfile(p, address) {
     ${p.image ? `<img class="avatar" src="${esc(p.image)}" alt="Profile picture of ${esc(p.name)}" width="112" height="112" decoding="async">` : `<img class="avatar" src="sun.svg" alt="">`}
     <h2>${esc(p.name || 'Unnamed profile')}</h2>
     <div class="idrow">
-      <button type="button" class="addr" data-addr="${esc(address)}" title="Copy ${esc(address)}" aria-label="Copy address ${esc(address)}">${esc(short(address))}</button>
+      ${addressButton(address)}
       <a class="ue" href="https://universaleverything.io/${esc(address)}" target="_blank" rel="noopener" title="Open on Universal Everything">profile ↗</a>
     </div>
-    ${pixTotalHtml(address)}
     ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}`;
 }
 // Feed column is max 672 px wide: request 720 / 1440 px (sharp on retina) instead of the original,
@@ -924,11 +928,10 @@ function loadProfile(address) {
     $('#profile').innerHTML = `<img class="avatar" src="sun.svg" alt="">
       <h2>${isContract ? 'Universal Profile' : 'Unknown address'}</h2>
       <div class="idrow">
-      <button type="button" class="addr" data-addr="${esc(address)}" title="Copy ${esc(address)}" aria-label="Copy address ${esc(address)}">${esc(short(address))}</button>
+      ${addressButton(address)}
       <a class="ue" href="https://universaleverything.io/${esc(address)}" target="_blank" rel="noopener" title="Open on Universal Everything">profile ↗</a>
     </div>
-      ${pixTotalHtml(address)}
-      <p class="desc">${isContract
+      <p class="desc">${isContract}
         ? 'Profile metadata could not be loaded — the on-chain IPFS file may be missing. Burnt Pix, Moments, and Hup below still show when they exist.'
         : 'No Universal Profile contract at this address on LUKSO mainnet.'}</p>
       <p class="desc profile-links"><a href="${esc(inspect)}" target="_blank" rel="noopener">Open on Universal Everything ↗</a>${
@@ -1175,10 +1178,17 @@ if (IN_FRAME) {
 // ---------- Click the address to copy it ----------
 $('#profile').addEventListener('click', async (e) => {
   const b = e.target.closest('.addr[data-addr]'); if (!b) return;
-  const full = b.dataset.addr, label = b.textContent;
+  const full = b.dataset.addr;
   try { await navigator.clipboard.writeText(full); }
-  catch { const t = document.createElement('textarea'); t.value = full; document.body.append(t); t.select();
-    try { document.execCommand('copy'); } catch {} t.remove(); }
-  b.textContent = 'copied'; b.classList.add('done');
-  clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 1400);
+  catch {
+    const t = document.createElement('textarea');
+    t.value = full; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.left = '-9999px';
+    document.body.append(t); t.select();
+    try { document.execCommand('copy'); } catch {}
+    t.remove();
+  }
+  b.classList.add('done');
+  b.setAttribute('aria-label', 'Address copied');
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { b.classList.remove('done'); b.setAttribute('aria-label', 'Copy address'); }, 1500);
 });
