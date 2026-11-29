@@ -337,6 +337,7 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(html, /id="ggChest"[^>]*title="RefinedPix · Schatkamer"/);
   assert.match(html, /id="ggChest"[^>]*hidden/);
   assert.match(css, /\.gg-chest\{[^}]*justify-content:center/);
+  assert.match(css, /\.gg-chest svg\{[^}]*width:32px/);
   assert.match(css, /\.gg-chest\{[^}]*color:var\(--muted\)/);
   assert.match(css, /\.gg-chest\[hidden\]\{display:none\}/);
   assert.match(grid, /0x70a08231/);

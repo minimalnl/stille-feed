@@ -251,9 +251,9 @@ body.pix-full-open{overflow:hidden}
 .gg-claim-note:empty{display:none}
 .gg-claim-note a{color:var(--sage-d)}
 .gg-claim-note + .gg-claim-btn{margin-top:12px}
-.gg-chest{display:flex;justify-content:center;align-items:center;width:44px;height:44px;margin:16px auto 0;color:var(--muted);opacity:.7;text-decoration:none}
+.gg-chest{display:flex;justify-content:center;align-items:center;width:48px;height:48px;margin:16px auto 0;color:var(--muted);opacity:.7;text-decoration:none}
 .gg-chest[hidden]{display:none}
-.gg-chest svg{width:22px;height:22px;display:block}
+.gg-chest svg{width:32px;height:32px;display:block}
 .gg-chest:hover,.gg-chest:focus-visible{color:var(--ink);opacity:1}
 .wrap:has(#ggChest:not([hidden])) .foot{margin-top:20px}
 @media (max-width:560px){
