@@ -114,7 +114,4 @@ Generative Grid (tip-the-creator block, `grid-ad.js`):
   (2400 px) and `<n>-600.png`. `scripts/build-gg.mjs` renders both with the on-chain script + seed in headless Chrome
   (same HTML as the preview); the Pages workflow runs it every 15 minutes and only deploys when there are new mints.
   The 600 px files stay on the site for that computed metadata.
-- Universal Everything follows the per-token LSP4 override (`getDataForTokenId`), not the computed JSON, when an
-  override is set. The owner-only "Fix images for UE" button writes that override so both `icon` and `images` are the
-  2400 px file. It skips tokens that already store that override. A new mint still gets the contract's computed
-  metadata until the owner runs the button again. The button never changes price, supply, or ownership.
+- The contract owner can claim mint revenue from the card. That control stays hidden for every other account.

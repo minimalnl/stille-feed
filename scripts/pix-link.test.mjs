@@ -326,8 +326,14 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.match(html, />Art</);
   assert.doesNotMatch(html, />Kunstobject</);
   const grid = fs.readFileSync(new URL('grid-ad.js', root), 'utf8');
-  assert.match(grid, /function loadKeccak\(/);
   assert.match(grid, /ggHint/);
+  assert.doesNotMatch(grid, /loadKeccak|ggFix|ggHeader|fixImagesForUE|setCollectionHeader|GGUeFix|GGCollectionHeader|Fix images for UE|Set collection header/);
+  assert.doesNotMatch(html, /id="ggFix"|id="ggHeader"|Fix images for UE|Set collection header/);
+  assert.match(html, /id="ggClaim"/);
+  assert.match(grid, /claimBtn\.hidden = !canMint \|\| !isOwner/);
+  assert.match(grid, /acc\.toLowerCase\(\) !== OWNER\.toLowerCase\(\)/);
+  assert.match(grid, /0x52224e802f722a3f3f1de8b2157597ae7fefffd1/);
+  assert.doesNotMatch(grid, /0x7070b7cb8fae99b6c7ddd0eabe831dcb6c3047fd/i);
   const ueAt = html.indexOf('class="gg-ue"');
   const asideEnd = html.indexOf('</aside>');
   assert.ok(ueAt !== -1 && ueAt < asideEnd);
@@ -357,10 +363,7 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   const mintFn = grid.slice(grid.indexOf('async function mint'), grid.indexOf('async function ensureChain'));
   assert.match(mintFn, /if \(done\.length\) syncHolderChest\(true\)/);
   assert.doesNotMatch(grid, /IntersectionObserver/);
-  const startAt = grid.indexOf('function start()');
-  const importAt = grid.indexOf('https://esm.sh/@noble/hashes');
-  assert.ok(startAt !== -1 && importAt !== -1 && importAt < startAt);
-  assert.match(grid.slice(startAt), /loadKeccak\(\)/);
+  assert.doesNotMatch(grid, /esm\.sh\/@noble\/hashes/);
 });
 
 test('the collection reads Moments and Hup from the bot in every context', () => {
