@@ -250,6 +250,32 @@ function priceSeal(id) {
   if (!sale) return '';
   return `<a class="pix-price" href="${esc(sale.href)}" target="_blank" rel="noopener">${esc(sale.label)}</a>`;
 }
+function paintSale(parent, id) {
+  if (!parent) return;
+  const html = priceSeal(id);
+  const old = parent.querySelector('.pix-price');
+  if (!html) { if (old) old.remove(); return; }
+  const host = document.createElement('div');
+  host.innerHTML = html;
+  const next = host.firstElementChild;
+  if (!next) return;
+  if (old && old.getAttribute('href') === next.getAttribute('href') && old.textContent === next.textContent) return;
+  if (old) old.replaceWith(next);
+  else parent.append(next);
+}
+function refreshListingSeals() {
+  if (saleOnly) redrawGrid();
+  else {
+    document.querySelectorAll('#pixGrid .pix').forEach((card) => {
+      paintSale(card.querySelector('.pix-cap'), card.dataset.id);
+    });
+  }
+  document.querySelectorAll('#pixBody .pix-one').forEach((article) => {
+    if (!article.dataset.id) return;
+    paintSale(article.querySelector('.pix-one-side'), article.dataset.id);
+  });
+  syncFullNav();
+}
 function pixCard(p) {
   const open = (pix.focusIds || []).some((id) => pixKey(id) === pixKey(p.id));
   const href = PixLink.pieceHref(location.href, p.id, state.address);
@@ -568,7 +594,7 @@ function renderPixFocus(cards) {
     const suffix = many && addr ? ' · ' + addr.slice(0, 8) + '…' + addr.slice(-4) : '';
     const sale = priceSeal(p.id);
     const full = p.img ? `<button type="button" class="pix-full" aria-label="Fullscreen"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.6 5V1.6H5M9 1.6h3.4V5M12.4 9v3.4H9M5 12.4H1.6V9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="pix-full-word">fullscreen</span></button>` : '';
-    return `<article class="pix-one">${img}<div class="pix-one-meta"><span class="pix-one-count">${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span>${full}<span class="pix-one-side"><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a>${sale}</span></div></article>`;
+    return `<article class="pix-one" data-id="${esc(p.id)}">${img}<div class="pix-one-meta"><span class="pix-one-count">${esc(PixLink.iterationsLabel(p.iterations) + suffix)}</span>${full}<span class="pix-one-side"><a href="${esc(p.link)}" target="_blank" rel="noopener">Universal Everything ↗</a>${sale}</span></div></article>`;
   }).join('');
   syncNext();
   syncBackSeal();
@@ -1226,6 +1252,8 @@ window.addEventListener('popstate', () => {
   showPixFocus();
 });
 
+// Background only. The first paint does not wait, and a timeout or a bad payload leaves the feed quiet.
+PixLink.loadHupListings().then((count) => { if (count) refreshListingSeals(); });
 armEntry();
 showPixFocus().then(() => {
   if (state.address || IN_FRAME) return;

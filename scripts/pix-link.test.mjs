@@ -5,7 +5,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 function loadPixLink() {
-  const sandbox = { console, URLSearchParams, URL };
+  const sandbox = { console, URLSearchParams, URL, fetch, setTimeout, clearTimeout, AbortController };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(new URL('../pix-link.js', import.meta.url), 'utf8'), sandbox, { filename: 'pix-link.js' });
   return sandbox.PixLink;
@@ -288,7 +288,14 @@ test('the page loads the linker and asks the feed to open a linked piece', () =>
   assert.doesNotMatch(css, /\.pix-tile|\.pix-cap-sale/);
   assert.match(appjs, /class="pix-price"[^>]*target="_blank" rel="noopener"/);
   assert.match(appjs, /PixLink\.listingFor/);
-  const priceFn = appjs.slice(appjs.indexOf('function priceSeal'), appjs.indexOf('function pixCard'));
+  assert.match(appjs, /PixLink\.loadHupListings\(\)/);
+  assert.match(appjs, /function refreshListingSeals/);
+  assert.match(appjs, /data-id="\$\{esc\(p\.id\)\}"/);
+  assert.doesNotMatch(appjs, /hup\.social\/nfts\/42\/17/);
+  const pixjs = fs.readFileSync(new URL('pix-link.js', root), 'utf8');
+  assert.match(pixjs, /https:\/\/hup\.refinedpix\.com\//);
+  assert.doesNotMatch(pixjs, /HUP_LISTINGS/);
+  const priceFn = appjs.slice(appjs.indexOf('function priceSeal'), appjs.indexOf('function paintSale'));
   assert.doesNotMatch(priceFn, /eth_send|personal_sign|wallet/);
   const cardFn = appjs.slice(appjs.indexOf('function pixCard'), appjs.indexOf('function armPixCard'));
   assert.match(cardFn, /<\/a>\$\{sale\}<\/span>/);
@@ -456,19 +463,98 @@ test('a ?pix= visit remembers an external referrer and chooses the back step', (
   assert.equal(PixLink.referrerOriginMatches(hup, ''), false);
 });
 
-test('Hup sale prices match the verified listing ids', () => {
-  assert.equal(PixLink.HUP_LISTINGS.length, 3);
+test('Hup listings match a Burnt Pix token id and stay quiet otherwise', async () => {
+  const link = loadPixLink();
   const fb84 = '0x00000000000000000000000026c8899b1ddd94a50b1f792283b03cef9a00fb84';
   const b538 = '0x0000000000000000000000000d80e5735fa76f020d5eae3a8c01dea7674db538';
   const fcdf = '0x0000000000000000000000008cb52d60b5e0d30dd3eb54c109f2033f846ffcdf';
-  assert.deepEqual(data(PixLink.listingFor(fb84)), { label: '75 LYX', href: 'https://hup.social/nfts/42/1724' });
-  assert.deepEqual(data(PixLink.listingFor(b538)), { label: '55 LYX', href: 'https://hup.social/nfts/42/1723' });
-  assert.deepEqual(data(PixLink.listingFor(fcdf)), { label: '125 LYX', href: 'https://hup.social/nfts/42/1722' });
-  assert.equal(PixLink.listingFor(fb84.toUpperCase()).label, '75 LYX');
-  assert.equal(PixLink.listingFor('26c8899b1ddd94a50b1f792283b03cef9a00fb84').href, 'https://hup.social/nfts/42/1724');
-  assert.equal(PixLink.listingFor(EXAMPLE), null);
-  assert.equal(PixLink.listingFor(''), null);
-  assert.equal(PixLink.listingFor('9a00fb84'), null);
+  assert.equal(link.HUP_FEED, 'https://hup.refinedpix.com/');
+  assert.equal(link.listingFor(fb84), null);
+  assert.equal(link.formatLyx('75000000000000000000', 18, 'LYX'), '75 LYX');
+  assert.equal(link.formatLyx('10000000000000000000', 18, 'LYX'), '10 LYX');
+  assert.equal(link.formatLyx('1500000000000000000', 18, 'LYX'), '1.5 LYX');
+  assert.equal(link.formatLyx('4200000000000000000', 18, 'LYX'), '4.2 LYX');
+  assert.equal(link.formatLyx('nope', 18, 'LYX'), '');
+  const payload = {
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    count: 4,
+    listings: {
+      [fb84]: { listingId: 1724, price: '75000000000000000000', decimals: 18, symbol: 'LYX', url: 'https://hup.social/nfts/42/1724' },
+      [b538.toUpperCase()]: { listingId: 1723, price: '55000000000000000000', decimals: 18, symbol: 'LYX', url: 'https://hup.social/nfts/42/1723' },
+      [fcdf]: { price: '125000000000000000000', decimals: 18, symbol: 'LYX', listingId: 1722 },
+      '0x0000000000000000000000001111111111111111111111111111111111111111': { listingId: 3, price: '1500000000000000000', decimals: 18, symbol: 'LYX', url: 'https://hup.social/nfts/42/3' },
+      'not-a-token': { listingId: 1, price: '1000000000000000000', decimals: 18, symbol: 'LYX', url: 'https://hup.social/nfts/42/1' },
+      [EXAMPLE]: { listingId: 9, price: 'nope', decimals: 18, symbol: 'LYX', url: 'https://hup.social/nfts/42/9' },
+      '0x000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': { price: '1000000000000000000', decimals: 18, symbol: 'LYX' },
+    },
+  };
+  assert.equal(link.ingestListings(payload), 4);
+  assert.deepEqual(data(link.listingFor(fb84)), { label: '75 LYX', href: 'https://hup.social/nfts/42/1724' });
+  assert.deepEqual(data(link.listingFor(b538)), { label: '55 LYX', href: 'https://hup.social/nfts/42/1723' });
+  assert.equal(link.listingFor(fcdf).label, '125 LYX');
+  assert.equal(link.listingFor(fcdf).href, 'https://hup.social/nfts/42/1722');
+  assert.equal(link.listingFor(fb84.toUpperCase()).label, '75 LYX');
+  assert.equal(link.listingFor('26c8899b1ddd94a50b1f792283b03cef9a00fb84').href, 'https://hup.social/nfts/42/1724');
+  assert.equal(link.listingFor(link.tokenIdFromAddress(fb84.slice(-40))).href, 'https://hup.social/nfts/42/1724');
+  assert.equal(link.listingFor('0x0000000000000000000000001111111111111111111111111111111111111111').label, '1.5 LYX');
+  assert.equal(link.listingFor(EXAMPLE), null);
+  assert.equal(link.listingFor(''), null);
+  assert.equal(link.listingFor('9a00fb84'), null);
+  assert.equal(link.ingestListings(null), 0);
+  assert.equal(link.listingFor(fb84), null);
+
+  const hung = link.loadHupListings({
+    timeout: 40,
+    fetch: (_url, init) => new Promise((_resolve, reject) => {
+      const signal = init && init.signal;
+      if (signal) signal.addEventListener('abort', () => reject(new Error('aborted')));
+    }),
+  });
+  assert.equal(await hung, 0);
+  assert.equal(link.listingFor(fb84), null);
+  const failed = await link.loadHupListings({ fetch: async () => { throw new Error('offline'); } });
+  assert.equal(failed, 0);
+  const bad = await link.loadHupListings({ fetch: async () => ({ ok: false, json: async () => payload }) });
+  assert.equal(bad, 0);
+  assert.equal(link.listingFor(fb84), null);
+  const loaded = await link.loadHupListings({
+    fetch: async () => ({ ok: true, json: async () => payload }),
+  });
+  assert.equal(loaded, 4);
+  assert.equal(link.listingFor(fb84).label, '75 LYX');
+  const kept = await link.loadHupListings({ fetch: async () => { throw new Error('later'); } });
+  assert.equal(kept, 0);
+  assert.equal(link.listingFor(fb84).label, '75 LYX');
+});
+
+test('the live Hup feed matches stille-feed token ids', async () => {
+  const link = loadPixLink();
+  const res = await fetch(link.HUP_FEED);
+  assert.equal(res.ok, true);
+  const body = await res.json();
+  assert.equal(typeof body.listings, 'object');
+  assert.equal(Array.isArray(body.listings), false);
+  const keys = Object.keys(body.listings);
+  assert.ok(keys.length > 0);
+  const n = link.ingestListings(body);
+  assert.equal(n, keys.length);
+  for (const [key, value] of Object.entries(body.listings)) {
+    const addr = link.addressOf(key);
+    assert.ok(addr, key);
+    assert.equal(link.tokenIdFromAddress(addr), '0x' + key.replace(/^0x/i, '').toLowerCase());
+    const sale = link.listingFor(key);
+    assert.ok(sale);
+    assert.equal(sale.label, link.formatLyx(value.price, value.decimals, value.symbol || 'LYX'));
+    assert.match(sale.label, /^\d+(\.\d+)? LYX$/);
+    assert.match(sale.href, /^https:\/\/hup\.social\/nfts\/42\/\d+$/);
+    assert.equal(sale.href, value.url);
+    assert.equal(link.listingFor(addr).href, sale.href);
+    assert.equal(link.listingFor(link.tokenIdFromAddress(addr)).href, sale.href);
+    assert.equal(link.listingFor(key.toUpperCase()).href, sale.href);
+  }
+  const absent = '0x' + 'ab'.repeat(32);
+  assert.equal(link.listingFor(absent), null);
+  assert.equal(body.listings[absent.toLowerCase()], undefined);
 });
 
 test('iteration text is millions with two decimals', () => {

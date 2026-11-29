@@ -247,14 +247,84 @@
     return { kind: 'close', href: exitFallback(from, ref) };
   }
 
-  // Mark's Burnt Pix listed on Hup. Edit the label and the link here.
-  // Checked against https://hup.social/api/v1/nfts for seller 0x7070…47fd on LUKSO:
-  //   1724 …fb84 is 75 LYX, 1723 …b538 is 55 LYX, 1722 …fcdf is 125 LYX.
-  const HUP_LISTINGS = [
-    { id: '0x00000000000000000000000026c8899b1ddd94a50b1f792283b03cef9a00fb84', label: '75 LYX', href: 'https://hup.social/nfts/42/1724' },
-    { id: '0x0000000000000000000000000d80e5735fa76f020d5eae3a8c01dea7674db538', label: '55 LYX', href: 'https://hup.social/nfts/42/1723' },
-    { id: '0x0000000000000000000000008cb52d60b5e0d30dd3eb54c109f2033f846ffcdf', label: '125 LYX', href: 'https://hup.social/nfts/42/1722' },
-  ];
+  // Live Hup listings. https://hup.refinedpix.com/ returns { listings: { [tokenId]: { listingId, price, decimals, symbol, url } } }.
+  // A Burnt Pix tokenId in this feed is bytes32: 12 zero bytes, then the 20-byte fractal address
+  // (see loadPixIds). Match that address, lowercased, so 0x00…fb84 and FB84… are the same piece.
+  // The map stays empty until a read succeeds. A failure leaves every card quiet.
+  const HUP_FEED = 'https://hup.refinedpix.com/';
+  let hupListings = new Map();
+  function formatLyx(price, decimals, symbol) {
+    let raw;
+    try { raw = BigInt(typeof price === 'bigint' ? price : String(price)); }
+    catch { return ''; }
+    const places = 4;
+    const dec = Number.isFinite(Number(decimals)) && Number(decimals) >= 0 ? Math.floor(Number(decimals)) : 18;
+    const scale = 10n ** BigInt(dec);
+    const neg = raw < 0n;
+    if (neg) raw = -raw;
+    let whole = raw / scale;
+    const frac = raw % scale;
+    let fracStr = '';
+    if (frac !== 0n) {
+      let digits = frac.toString().padStart(dec, '0');
+      if (digits.length > places) {
+        let rounded = BigInt(digits.slice(0, places));
+        if ((digits[places] || '0') >= '5') rounded += 1n;
+        const limit = 10n ** BigInt(places);
+        if (rounded >= limit) { whole += 1n; digits = ''; }
+        else digits = rounded.toString().padStart(places, '0');
+      }
+      fracStr = digits.replace(/0+$/, '');
+    }
+    const body = fracStr ? `${whole.toString()}.${fracStr}` : whole.toString();
+    const unit = String(symbol || 'LYX').trim() || 'LYX';
+    return `${neg ? '-' : ''}${body} ${unit}`;
+  }
+  function listingHref(value) {
+    const url = value && typeof value.url === 'string' ? value.url.trim() : '';
+    if (/^https:\/\/hup\.social\/nfts\/42\/\d+$/.test(url)) return url;
+    const id = value && value.listingId;
+    if (id != null && /^\d+$/.test(String(id).trim())) return 'https://hup.social/nfts/42/' + String(id).trim();
+    return '';
+  }
+  function ingestListings(data) {
+    const next = new Map();
+    const raw = data && data.listings;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [key, value] of Object.entries(raw)) {
+        if (!value || typeof value !== 'object') continue;
+        const addr = addressOf(key) || normalizeId(key);
+        if (!addr) continue;
+        const href = listingHref(value);
+        const label = formatLyx(value.price, value.decimals, value.symbol || 'LYX');
+        if (!href || !label) continue;
+        next.set(addr, { label, href });
+      }
+    }
+    hupListings = next;
+    return next.size;
+  }
+  function loadHupListings(opts) {
+    const options = opts || {};
+    const fetchFn = options.fetch || globalThis.fetch;
+    if (typeof fetchFn !== 'function') return Promise.resolve(0);
+    const ms = options.timeout == null ? 10000 : Number(options.timeout);
+    let timer = 0;
+    let ctrl = null;
+    if (ms > 0 && typeof AbortController === 'function') {
+      ctrl = new AbortController();
+      timer = setTimeout(() => { try { ctrl.abort(); } catch { /* already settled */ } }, ms);
+    }
+    const init = ctrl ? { signal: ctrl.signal } : undefined;
+    return Promise.resolve()
+      .then(() => fetchFn(options.url || HUP_FEED, init))
+      .then((res) => {
+        if (!res || res.ok !== true || typeof res.json !== 'function') return 0;
+        return Promise.resolve(res.json()).then((body) => ingestListings(body));
+      })
+      .catch(() => 0)
+      .finally(() => { if (timer) clearTimeout(timer); });
+  }
   // Keccak-256 of an ASCII string, for the EIP-55 checksum. Not a network call.
   function keccak256Hex(ascii) {
     const data = new Uint8Array(ascii.length);
@@ -328,10 +398,7 @@
   function listingFor(tokenId) {
     const addr = addressOf(tokenId) || normalizeId(tokenId);
     if (!addr) return null;
-    for (const sale of HUP_LISTINGS) {
-      if (addressOf(sale.id) === addr) return { label: sale.label, href: sale.href };
-    }
-    return null;
+    return hupListings.get(addr) || null;
   }
 
   globalThis.PixLink = {
@@ -340,6 +407,6 @@
     order, biggest, refined, nextPiece, previousPiece,
     entryPixFromSearch, externalReferrer, entryRecord, exitFrom, exitFallback,
     referrerOriginMatches, backSealMode, backClick,
-    HUP_LISTINGS, listingFor, checksumAddress,
+    HUP_FEED, formatLyx, ingestListings, loadHupListings, listingFor, checksumAddress,
   };
 })();
